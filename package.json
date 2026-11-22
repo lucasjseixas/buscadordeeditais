@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "coletar": "tsx --tsconfig tsconfig.json scripts/coletar.ts",
+    "coletar": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/coletar.ts",
     "seed:demo": "tsx --tsconfig tsconfig.json scripts/seed-demo.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.4.3",
+    "@vercel/analytics": "^2.0.1",
     "cheerio": "^1.1.2",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",

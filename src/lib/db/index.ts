@@ -18,7 +18,9 @@ async function criar(): Promise<Estado> {
   const url = process.env.DATABASE_URL;
   if (url) {
     const postgres = (await import("postgres")).default;
-    const cliente = postgres(url, { max: 5, onnotice: () => {} });
+    // prepare: false — o pooler em modo transação (Supabase porta 6543, Neon -pooler)
+    // não suporta prepared statements.
+    const cliente = postgres(url, { max: 5, prepare: false, onnotice: () => {} });
     return {
       db: drizzlePg(cliente, { schema }),
       executarSql: async (sql) => {

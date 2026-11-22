@@ -1,35 +1,12 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { buscarOportunidades, listarMunicipios, resumo, ultimasColetas } from "@/lib/busca";
+import { buscarOportunidades, listarMunicipios, resumo } from "@/lib/busca";
 import { lerFiltros, OPCOES_DIAS, urlPagina, type ParamsUrl } from "@/lib/filtros";
 import { AREAS, areasDosTermos, rotuloTermo, type Area } from "@/lib/ti";
 import { ehUf, NOMES_UF, UFS } from "@/lib/uf";
 import { BandeiraUf } from "./bandeira-uf";
 import { ROTULO_SINAL, type Sinal } from "@/lib/previsao";
-
-const NOMES_FONTES: Record<string, string> = {
-  "querido-diario": "Querido Diário",
-  amp: "Diário dos Municípios (AMP)",
-  "pncp-pr": "PNCP — PR",
-  "pncp-sp": "PNCP — SP",
-  demo: "Demonstração",
-};
-
-const ROTULO_STATUS: Record<string, string> = {
-  ok: "ok",
-  parcial: "incompleta",
-  erro: "falhou",
-  executando: "em andamento",
-};
-
-/** Cor do pontinho de status de cada fonte (classes escritas por inteiro, para o Tailwind achá-las). */
-const COR_STATUS: Record<string, string> = {
-  ok: "bg-success",
-  parcial: "bg-warning",
-  erro: "bg-error",
-  executando: "bg-info",
-};
 
 function formatarData(iso: string) {
   const [a, m, d] = iso.split("-");
@@ -68,15 +45,15 @@ export default function Pagina({ searchParams }: PageProps<"/">) {
 
 async function FaixaNumeros() {
   await connection(); // sempre consultar o banco na hora da requisição
-  const [r, fontes] = await Promise.all([resumo(), ultimasColetas()]);
+  const r = await resumo();
   const quando = r.atualizadoEm
-    ? r.atualizadoEm.toLocaleString("pt-BR", { ...fusoBr, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-    : "ainda não";
+    ? `${r.atualizadoEm.toLocaleDateString("pt-BR", { ...fusoBr, day: "2-digit", month: "2-digit" })} · ${r.atualizadoEm.toLocaleTimeString("pt-BR", { ...fusoBr, hour: "2-digit", minute: "2-digit" })}`
+    : "—";
   const numeros = [
     { valor: r.abertos, rotulo: r.abertos === 1 ? "edital aberto" : "editais abertos", nota: "com vaga de TI ou meio ambiente" },
     { valor: r.previstos, rotulo: r.previstos === 1 ? "concurso previsto" : "concursos previstos", nota: "banca, comissão ou autorização" },
     { valor: r.municipios, rotulo: r.municipios === 1 ? "município" : "municípios", nota: "no Paraná e em São Paulo" },
-    { valor: quando, rotulo: "última coleta", nota: "atualizado uma vez por dia" },
+    { valor: quando, rotulo: "última atualização", nota: "horário de Brasília, todo dia" },
   ];
   return (
     <section className="faixa">
@@ -91,20 +68,6 @@ async function FaixaNumeros() {
             </div>
           ))}
         </dl>
-        {fontes.length > 0 && (
-          <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-current/15 pt-4 text-xs opacity-85">
-            {fontes.map((c) => (
-              <li key={c.fonte} className="flex items-center gap-2" title={c.erro ?? undefined}>
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${COR_STATUS[c.status] ?? "bg-base-300"}`} />
-                {NOMES_FONTES[c.fonte] ?? c.fonte}
-                <span className="opacity-70">
-                  {ROTULO_STATUS[c.status] ?? c.status}
-                  {c.status !== "erro" && c.status !== "executando" ? ` · ${c.encontradas} na última coleta` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </section>
   );
@@ -250,7 +213,7 @@ async function Busca({ searchParams }: { searchParams: Promise<ParamsUrl> }) {
           <li key={op.id} className="card-papel p-5">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
               <h3 className="titulo-display text-xl leading-tight sm:text-2xl">
-                <a href={op.url} target="_blank" rel="noreferrer" className="hover:text-primary">
+                <a href={op.url} target="_blank" rel="noopener noreferrer" className="hover:text-primary">
                   {op.titulo}
                   <span aria-hidden="true" className="ml-1 text-primary">
                     ↗
@@ -301,10 +264,7 @@ async function Busca({ searchParams }: { searchParams: Promise<ParamsUrl> }) {
               </Link>
             </>
           ) : (
-            <>
-              Ainda não há oportunidades salvas. Rode <code>npm run coletar</code> (ou <code>npm run seed:demo</code>{" "}
-              para dados de exemplo).
-            </>
+            <>Nenhuma oportunidade no momento. Volte amanhã — a lista é atualizada todo dia.</>
           )}
         </div>
       )}

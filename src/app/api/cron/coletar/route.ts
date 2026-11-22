@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { executarColeta } from "@/lib/coleta";
+import { alertarSeFalhou } from "@/lib/alerta";
 import { FONTES } from "@/lib/fontes";
 
 /**
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
   }
 
   const resultados = await executarColeta(undefined, fontes, { prazo: inicio + maxDuration * 1000 - MARGEM_MS });
+  await alertarSeFalhou(resultados);
   const falhou = resultados.some((r) => r.status === "erro");
   return Response.json({ resultados }, { status: falhou ? 500 : 200 });
 }
