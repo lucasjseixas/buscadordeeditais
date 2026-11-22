@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/*
+ * Visual: papel creme + verde-floresta, títulos grandes em Bricolage Grotesque,
+ * texto em Atkinson Hyperlegible (feita para leitura fácil — o app é cheio de
+ * trechos longos de edital). Os temas redefinem "light" e "dark" do daisyUI,
+ * então o botão de tema (data-theme="light"/"dark") continua funcionando.
+ */
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
+}
+
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f6f4ec;
+  --color-base-300: #e4e0d1;
+  --color-base-content: #14201a;
+  --color-primary: #177a43;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1f6f8b;
+  --color-secondary-content: #ffffff;
+  --color-accent: #c6f36b;
+  --color-accent-content: #14201a;
+  --color-neutral: #14201a;
+  --color-neutral-content: #f6f4ec;
+  --color-info: #2f7fa8;
+  --color-info-content: #ffffff;
+  --color-success: #177a43;
+  --color-success-content: #ffffff;
+  --color-warning: #ffb930;
+  --color-warning-content: #3a2600;
+  --color-error: #c8413a;
+  --color-error-content: #ffffff;
+  --faixa-bg: #14201a;
+  --faixa-fg: #f6f4ec;
+  --grade-bg: #f4efe2;
+  --grade-linha: #fcfaf5;
+  --secao-alt: #ebe5d4;
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "dark";
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #18231d;
+  --color-base-200: #111914;
+  --color-base-300: #2a3830;
+  --color-base-content: #e7eee9;
+  --color-primary: #3fb56f;
+  --color-primary-content: #08170e;
+  --color-secondary: #5bb0d0;
+  --color-secondary-content: #08171e;
+  --color-accent: #c6f36b;
+  --color-accent-content: #14201a;
+  --color-neutral: #e7eee9;
+  --color-neutral-content: #111914;
+  --color-info: #5bb0d0;
+  --color-info-content: #08171e;
+  --color-success: #3fb56f;
+  --color-success-content: #08170e;
+  --color-warning: #ffb930;
+  --color-warning-content: #3a2600;
+  --color-error: #ef6b63;
+  --color-error-content: #2a0705;
+  --faixa-bg: #1d2a23;
+  --faixa-fg: #e7eee9;
+  --grade-bg: #111914;
+  --grade-linha: #18231c;
+  --secao-alt: #0c130f;
+  --radius-selector: 2rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme inline {
+  --font-sans: var(--font-texto);
+  --font-display: var(--font-titulo);
+}
+
+body {
+  font-family: var(--font-texto), system-ui, sans-serif;
+}
+
+/* Títulos: pesados e com letras apertadas. */
+.titulo-display {
+  font-family: var(--font-titulo), var(--font-texto), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+/* Marca-texto verde-limão numa palavra do título. */
+.marca-texto {
+  background: var(--color-accent);
+  color: var(--color-accent-content);
+  border-radius: 0.5rem;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+}
+
+/* Botão "fofo": sombra sólida embaixo, que afunda ao clicar. */
+.btn-fofo {
+  --sombra: color-mix(in oklab, var(--btn-bg, var(--color-base-100)) 65%, black);
+  box-shadow: 0 4px 0 0 var(--sombra);
+  transition:
+    translate 80ms ease,
+    box-shadow 80ms ease;
+}
+.btn-fofo:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 0 var(--sombra);
+}
+/* Botão claro com borda: a sombra é da cor do texto. */
+.btn-fofo.btn-outline,
+.btn-fofo.btn-claro {
+  --sombra: color-mix(in oklab, var(--color-base-content) 85%, transparent);
+}
+.btn-claro {
+  --btn-bg: var(--color-base-100);
+  --btn-fg: var(--color-base-content);
+  --btn-border: var(--color-base-content);
+  border-width: 2px;
+}
+
+/* Cards: brancos sobre o creme, com borda fina "de papel". */
+.card-papel {
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: var(--radius-box);
+  transition:
+    border-color 120ms ease,
+    translate 120ms ease;
+}
+.card-papel:hover {
+  border-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-base-300));
+}
+
+/* Faixa escura de números (como seções de contraste). */
+.faixa {
+  background: var(--faixa-bg);
+  color: var(--faixa-fg);
+}
+
+/* Fundo bege bem claro com quadriculado off-white (folha de caderno, 28px). */
+.fundo-grade {
+  background-color: var(--grade-bg);
+  background-image:
+    linear-gradient(var(--grade-linha) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, var(--grade-linha) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+
+/* Seção de resultados: tom de areia liso, para separar bem do topo quadriculado. */
+.secao-alt {
+  background: var(--secao-alt);
+  border-top: 1px solid var(--color-base-300);
+  border-bottom: 1px solid var(--color-base-300);
+}
