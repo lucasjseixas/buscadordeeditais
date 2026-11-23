@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classificar, ehOportunidadeTi } from "@/lib/ti";
+import { classificar, ehOportunidadeTi, normalizar } from "@/lib/ti";
 
 describe("classificar: positivos", () => {
   it("concurso com cargo de TI, ignorando acentos", () => {
@@ -121,5 +121,23 @@ describe("área biologia / engenharia ambiental", () => {
 
   it("'Secretaria de Meio Ambiente' sozinha não conta", () => {
     expect(ehOportunidadeTi("Concurso público para Motorista, lotação na Secretaria Municipal de Meio Ambiente")).toBe(false);
+  });
+});
+
+describe("marcas de gênero e cargos femininos", () => {
+  it.each([
+    ["concurso público, cargo: Técnico(a) em Informática - 2 vagas", "tecnico em informatica"],
+    ["concurso público, cargo: Engenheiro(a) Ambiental - 1 vaga", "engenheiro ambiental"],
+    ["concurso público, cargo: Professor(a) de Biologia", "professor de biologia"],
+    ["concurso público, cargo: Biólogo/a", "biologo"],
+    ["concurso público, cargo: Engenheira de Software", "engenheira de software"],
+    ["processo seletivo, cargo: Técnico em Processamento de Dados", "tecnico em processamento de dados"],
+  ])("%s", (texto, termo) => {
+    expect(classificar(texto).termosTi).toContain(termo);
+  });
+
+  it("normalizar mantém o tamanho do texto", () => {
+    const s = "Técnico(a) em Informática / Engenheiro/a";
+    expect(normalizar(s)).toHaveLength(s.length);
   });
 });

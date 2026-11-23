@@ -19,7 +19,9 @@ export function normalizar(texto: string): string {
   return texto
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+    .toLowerCase()
+    // Marcas de gênero ("Técnico(a)", "Engenheiro/a") viram espaços, mantendo o tamanho do texto.
+    .replace(/(?<=[a-z])(?:\((?:a|o|as|os)\)|\/(?:a|o|as|os)(?![a-z]))/g, (m) => " ".repeat(m.length));
 }
 
 /** Nomes de cargo de TI: bastam por si só (normalizados). */
@@ -60,6 +62,30 @@ export const CARGOS_TI: readonly string[] = [
   "estagiario de ti",
   "estagiario de informatica",
   "digitador",
+  // Femininos e variações frequentes nos quadros de vagas
+  "tecnica de ti",
+  "tecnica em ti",
+  "tecnica em informatica",
+  "tecnica de informatica",
+  "tecnica em tecnologia da informacao",
+  "tecnica em redes",
+  "programadora",
+  "desenvolvedora",
+  "engenheira de software",
+  "engenheira da computacao",
+  "engenheira de computacao",
+  "professora de informatica",
+  "estagiaria de ti",
+  "estagiaria de informatica",
+  "analista em tecnologia da informacao",
+  "agente de tecnologia da informacao",
+  "assistente de tecnologia da informacao",
+  "tecnico em processamento de dados",
+  "tecnico de processamento de dados",
+  "analista de processamento de dados",
+  "tecnico em sistemas",
+  "tecnico em desenvolvimento de sistemas",
+  "tecnico em manutencao de computadores",
 ];
 
 /** Termos genéricos de TI: só contam perto de uma palavra de cargo. */
@@ -103,6 +129,16 @@ export const CARGOS_AMBIENTAL: readonly string[] = [
   "tecnico ambiental",
   "gestor ambiental",
   "tecnologo em gestao ambiental",
+  // Femininos
+  "professora de biologia",
+  "professora de ciencias biologicas",
+  "estagiaria de biologia",
+  "estagiaria de engenharia ambiental",
+  "tecnica em meio ambiente",
+  "tecnica de meio ambiente",
+  "tecnica ambiental",
+  "gestora ambiental",
+  "tecnologa em gestao ambiental",
 ];
 
 /** Formações: só contam perto de uma palavra de cargo (aparecem em conteúdo programático). */
