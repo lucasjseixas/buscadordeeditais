@@ -32,7 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-.env.example
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +43,9 @@ next-env.d.ts
 
 # banco local (PGlite)
 /.data
+
+# editores e ferramentas locais
+.vscode/
+.idea/
+.claude/settings.local.json
+*.log

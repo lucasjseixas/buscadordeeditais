@@ -141,3 +141,9 @@ describe("marcas de gênero e cargos femininos", () => {
     expect(normalizar(s)).toHaveLength(s.length);
   });
 });
+
+describe("cargos fora das áreas", () => {
+  it("digitador não conta como TI", () => {
+    expect(classificar("processo seletivo, cargo: Digitador - 3 vagas").termosTi).toEqual([]);
+  });
+});

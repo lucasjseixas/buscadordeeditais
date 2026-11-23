@@ -61,7 +61,6 @@ export const CARGOS_TI: readonly string[] = [
   "monitor de informatica",
   "estagiario de ti",
   "estagiario de informatica",
-  "digitador",
   // Femininos e variações frequentes nos quadros de vagas
   "tecnica de ti",
   "tecnica em ti",

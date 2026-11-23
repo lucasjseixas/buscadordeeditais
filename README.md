@@ -1,128 +1,158 @@
-# Buscador de concursos de TI, Biologia e Meio Ambiente — Paraná e São Paulo
+# editais. — Buscador de concursos de TI e Meio Ambiente
 
-Web app que lista **concursos públicos e processos seletivos no Paraná e em São Paulo com vagas de TI, biologia,
-engenharia ambiental/sanitária e meio ambiente**,
-coletados uma vez por dia dos diários oficiais municipais.
+> Concursos públicos e processos seletivos com vagas de **tecnologia da informação, biologia e meio ambiente** no **Paraná e em São Paulo**, coletados todo dia direto dos diários oficiais — e concursos **previstos**, detectados meses antes do edital sair.
 
-Stack: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Drizzle ORM · Postgres.
+![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169e1?logo=postgresql&logoColor=white)
+![Vercel](https://img.shields.io/badge/deploy-Vercel-000?logo=vercel)
+![Testes](https://img.shields.io/badge/testes-105_passando-2f6f4f)
+![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow)
+
+**[Acessar o site →](https://buscadordeeditais.vercel.app)**
+
+---
+
+## O problema
+
+Concursos de prefeituras e câmaras municipais são publicados em centenas de diários oficiais diferentes, em PDF ou HTML, misturados com licitações, nomeações e decretos. Os agregadores costumam cobrir bem os grandes concursos, mas deixam passar editais pequenos — justamente os que têm menos concorrência.
+
+## A solução
+
+Um pipeline que, uma vez por dia:
+
+1. **Coleta** publicações de quatro fontes públicas (APIs e raspagem respeitando `robots.txt`);
+2. **Classifica** cada ato com regras calibradas em casos reais: é abertura de inscrições? Tem cargo de uma das áreas? Ou é licitação, nomeação, resultado, lei…?
+3. **Grava** as oportunidades no Postgres, sem duplicar, e registra o resultado de cada coleta;
+4. **Exibe** tudo numa página com busca full-text em português e filtros por área, estado, município, tipo e data.
+
+## Funcionalidades
+
+- **Editais abertos** com vaga de TI (analista de sistemas, técnico em informática, programador…) ou meio ambiente (biólogo, engenheiro ambiental/sanitarista, fiscal ambiental…).
+- **Concursos previstos**: sinais que costumam vir meses antes do edital — contratação da banca organizadora, nomeação de comissão e autorização do concurso.
+- **Busca full-text** em português (Postgres `tsvector`), com filtros combináveis e URLs compartilháveis.
+- **Tema claro e escuro**, layout responsivo e acessível.
+- **Operação autônoma**: coleta agendada, tolerância a falhas, alerta por webhook quando uma fonte falha.
+
+## Arquitetura
+
+```
+Vercel Cron  (1x/dia por fonte, a partir das 06h de Brasília)
+   │
+   ▼
+GET /api/cron/coletar?fonte=<nome>          ← protegido por CRON_SECRET
+   │
+   ├─ src/lib/fontes/*        coleta (API ou raspagem), com prazo e retentativas
+   ├─ src/lib/ti.ts           classificador: abertura? cargo da área? ruído?
+   ├─ src/lib/previsao.ts     sinais de concurso previsto
+   │
+   ├─ upsert em `oportunidades`  (chave: fonte + id externo)
+   ├─ log em `coletas`           (ok · parcial · erro)
+   └─ alerta via webhook se algo falhar
+
+Next.js App Router (Server Components)  →  busca + filtros  →  página
+```
+
+### Fontes de dados
+
+| Fonte | Tipo | O que fornece |
+|---|---|---|
+| [Querido Diário](https://queridodiario.org.br) (Open Knowledge Brasil) | API pública | Texto integral dos diários municipais de PR e SP |
+| [Diário Oficial dos Municípios do PR (AMP)](https://www.diariomunicipal.com.br/amp/) | Raspagem | Atos de centenas de prefeituras e câmaras do PR |
+| [PNCP](https://pncp.gov.br) — PR e SP | API oficial | Contratações de bancas organizadoras (concursos previstos) |
+
+## Decisões técnicas
+
+**Classificador por regras, não por IA.** Diários oficiais têm linguagem muito padronizada, então regras explícitas são previsíveis, auditáveis e não têm custo por chamada. As regras foram calibradas com publicações reais, e cada falso positivo corrigido virou um teste. Alguns exemplos:
+- termos genéricos ("informática") só contam perto de uma palavra de cargo, porque "noções de informática" aparece no conteúdo programático de qualquer prova;
+- atos de nomeação, resultado ou prorrogação que *citam* o edital de abertura são descartados pelo preâmbulo;
+- marcas de gênero ("Técnico(a)", "Engenheiro/a") são normalizadas sem alterar as posições no texto, para que o trecho exibido continue correto.
+
+**Funções serverless com prazo.** A Vercel encerra a função aos 300 s. Cada fonte tem seu próprio cron e recebe um prazo; ao atingi-lo, grava o que já encontrou com status `parcial`. A coleta cobre os últimos 3 dias, então o que ficou de fora entra no dia seguinte. Execuções interrompidas no meio são detectadas e marcadas como erro na próxima.
+
+**Mesmo código, dois bancos.** Em desenvolvimento, sem configuração, o app usa **PGlite** (Postgres embutido em WebAssembly). Em produção usa Postgres de verdade (Supabase, via pooler em modo transação). O schema é criado automaticamente.
+
+**Coleta responsável.** Pausas entre requisições, respeito a `robots.txt` e a limites de taxa (HTTP 429), `User-Agent` identificado e só uma coleta por dia.
 
 ## Rodando localmente
 
+Requisitos: Node.js 22+.
+
 ```bash
 npm install
-cp .env.example .env.local   # opcional em dev
-npm run seed:demo            # (opcional) 4 registros fictícios para ver a tela
-npm run coletar              # coleta real dos últimos 3 dias
-npm run coletar -- 2026-08-22 2026-09-05   # (opcional) histórico, em blocos de ~15 dias
-npm run dev                  # http://localhost:3000
+npm run seed:demo   # opcional: dados fictícios para ver a interface
+npm run coletar     # coleta real dos últimos 3 dias
+npm run dev         # http://localhost:3000
 ```
 
-Sem `DATABASE_URL`, o app usa **PGlite** (Postgres embutido) gravando em `./.data/pglite`.
-As tabelas são criadas automaticamente na primeira conexão.
+Sem `DATABASE_URL`, os dados ficam em `./.data/pglite`. O PGlite aceita um processo por vez: pare o `npm run dev` antes de rodar `npm run coletar`.
 
-> **Um processo por vez.** O PGlite não aceita dois processos abrindo o mesmo banco. Com
-> `npm run dev` rodando, `npm run coletar` recusa com uma mensagem explicando o motivo. Nesse caso,
-> pare o servidor ou colete pela rota, dentro do próprio servidor:
-> `curl -H "Authorization: Bearer <CRON_SECRET do .env.local>" "http://localhost:3000/api/cron/coletar?fonte=amp"`.
-> Em produção, com `DATABASE_URL`, não há essa limitação.
+### Comandos
 
-Se a coleta falhar, rode `npm run diagnostico`: ele testa a conexão com a API e mostra a causa exata do erro.
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run coletar` | Coleta dos últimos 3 dias |
+| `npm run coletar -- 2026-10-01 2026-10-15` | Coleta de um período (histórico, em blocos de ~15 dias) |
+| `npm run coletar -- --fonte=amp` | Só uma fonte (combina com as datas) |
+| `npm run diagnostico` | Testa a conexão com as fontes e mostra a causa de falhas |
+| `npm test` | Testes (Vitest) |
+| `npm run typecheck` / `npm run lint` | Tipos e lint |
 
-Outros comandos: `npm test` (vitest), `npm run typecheck`, `npm run lint`,
-`npm run coletar -- 2026-10-01 2026-11-19` (coleta de um período, para popular o histórico),
-`npm run coletar -- --fonte=amp` (só uma fonte; combina com as datas).
+### Variáveis de ambiente
 
-## Como funciona
+Crie um `.env.local` (já ignorado pelo git):
 
-```
-Vercel Cron (1x/dia por fonte, entre 06h e 06h45 de Brasília)
-  └─ GET /api/cron/coletar?fonte=<nome>   (protegido por CRON_SECRET)
-       └─ src/lib/coleta.ts  → roda a fonte (src/lib/fontes/) com prazo
-            └─ classificador src/lib/ti.ts (é abertura de concurso/PSS? tem cargo de TI?)
-                 └─ upsert na tabela `oportunidades` + log na tabela `coletas`
-Página / (src/app/page.tsx) → busca full-text em português + filtros + status de cada fonte
-```
-
-**Tempo limite.** A função da Vercel morre aos 300 s. Por isso cada fonte tem seu
-próprio cron e recebe um prazo (300 s − 45 s de margem): ao atingi-lo, ela para de
-buscar e grava o que já encontrou, com status `parcial`. Como a coleta cobre os
-últimos 3 dias, o que ficou de fora costuma entrar no dia seguinte. Execuções que
-ficaram presas em `executando` (processo morto) são marcadas como `erro` na
-execução seguinte. Pelo terminal (`npm run coletar`) não há prazo.
-
-**Histórico.** O cron diário cobre só os últimos 3 dias (3 meses levariam ~45 min, muito acima
-dos 300 s), mas nada é apagado: o histórico cresce sozinho. Para começar já com meses de dados,
-rode o backfill pelo terminal uma vez, em blocos de ~15 dias (cada consulta da AMP pagina até
-500 resultados; períodos longos demais seriam truncados — a coleta avisa quando isso acontece).
-
-**Status.** `ok` = terminou sem problemas; `parcial` = gravou resultados, mas uma
-consulta falhou ou o prazo acabou (detalhes na coluna `erro` e no tooltip da página);
-`erro` = a fonte não trouxe nada (ex.: API fora do ar em todas as consultas).
-
-### Fontes
-
-| Fonte | Status | Observação |
+| Variável | Obrigatória | Descrição |
 |---|---|---|
-| [Querido Diário](https://queridodiario.org.br) (Open Knowledge Brasil) | **implementada** (PR e SP) | API pública com o texto dos diários municipais. Cobre 240 dos 645 municípios de SP e 46 do PR (nov/2026). A API não filtra por estado: a busca é nacional e o filtro é feito no código (`QUERIDO_DIARIO_UFS`, padrão `PR,SP`). ~2 min por coleta de 3 dias. Às vezes fica fora do ar (503); nesses dias a fonte aparece como "falhou". |
-| [PNCP](https://pncp.gov.br) — Portal Nacional de Contratações Públicas | **implementada** (só previstos) | API oficial de consulta. Lista todas as contratações do estado (sem busca por texto) e filtra as de "organização/realização de concurso". Uma fonte por estado (`pncp-pr`, `pncp-sp`). Tem limite de requisições (HTTP 429): ~1 req a cada 2,5 s. |
-| Diário Oficial da Cidade de SP / DOE-SP | a fazer | Capital e concursos estaduais de SP: sites próprios, sem API documentada (raspagem). Os demais municípios paulistas não têm um diário único como a AMP. |
-| [Diário Oficial dos Municípios do PR (AMP)](https://www.diariomunicipal.com.br/amp/) | **implementada** | Sem API: usa a busca avançada do site (robots.txt libera) e lê cada matéria. Cobre centenas de prefeituras e câmaras do PR. Matérias com título de nomeação/convocação/resultado nem são baixadas. Leva ~3 min para 3 dias. |
-| Diário Oficial do Estado do PR (DIOE) | a fazer | Concursos estaduais (SEAP, Celepar, universidades estaduais). Exige raspagem. |
-| Sites das bancas (ex.: NC/UFPR, Fundatec, IBFC, Instituto AOCP) | a fazer | Páginas "concursos abertos"; uma fonte por banca. |
-| Agregadores (PCI Concursos etc.) | não recomendado como base | Sem API; verificar termos de uso e robots.txt antes de raspar. Útil para conferir cobertura manualmente. |
+| `DATABASE_URL` | Em produção | Connection string do Postgres. Sem ela, usa PGlite local |
+| `CRON_SECRET` | Em produção | Protege `/api/cron/coletar`; a Vercel envia como `Bearer` |
+| `ALERTA_WEBHOOK_URL` | Não | Webhook do Discord ou Slack para avisar falhas na coleta |
+| `NEXT_PUBLIC_SITE_URL` | Não | Domínio próprio; na Vercel, usa o domínio de produção |
+| `QUERIDO_DIARIO_UFS` | Não | Estados filtrados no Querido Diário (padrão `PR,SP`) |
 
-**Estados.** Cada oportunidade guarda a `uf` (coluna criada automaticamente em bancos antigos).
-Para cobrir outro estado: inclua a sigla em `src/lib/uf.ts` (`UFS` e o prefixo IBGE) e em
-`QUERIDO_DIARIO_UFS`; o filtro da página aparece sozinho.
+## Deploy
 
-Para adicionar uma fonte: crie `src/lib/fontes/<nome>.ts` implementando a interface `Fonte`
-(`src/lib/fontes/tipos.ts`) e registre em `src/lib/fontes/index.ts`.
-
-> A API mudou de endereço em 2026: o padrão agora é `https://api.queridodiario.org.br`
-> (o antigo `api.queridodiario.ok.org.br` recusa HTTPS). Se mudar de novo, defina
-> `QUERIDO_DIARIO_URL` sem alterar o código.
-
-### Concursos previstos (aba "Previstos")
-
-Sinais que costumam vir **meses antes** do edital, para qualquer cargo (sem filtro de área),
-em `src/lib/previsao.ts`:
-
-- `banca`: contratação da empresa/instituição organizadora (PNCP, e licitações/extratos nos diários);
-- `comissao`: nomeação da comissão organizadora ou de estudos do concurso;
-- `autorizacao`: ato que autoriza a realização do concurso.
-
-Ficam na mesma tabela, com a coluna `sinal` preenchida (nula = edital aberto), e nunca se
-misturam com os editais abertos na página. Não indicam cargos nem datas: o edital pode demorar
-ou não sair.
-
-### Ajustando as áreas (o que conta como "TI" ou "ambiental")
-
-As áreas ficam em `AREAS`, em `src/lib/ti.ts`: cada uma tem cargos (contam sozinhos, ex.: `CARGOS_TI`,
-`CARGOS_AMBIENTAL`) e termos genéricos/formações (só contam perto de uma palavra de cargo). Para criar
-uma área nova, inclua-a em `AREAS` — o filtro da página aparece sozinho. O campo `termosTi` guarda os
-termos de todas as áreas (o nome é histórico) e as consultas
-enviadas a cada fonte em `CONSULTAS` / `CONSULTAS_AMP`, no arquivo da fonte. Há dois classificadores:
-
-- `classificarDocumento`: para um diário inteiro (Querido Diário), que mistura vários atos —
-  olha uma janela curta em volta de cada menção a abertura de inscrições.
-- `classificarMateria`: para um único ato (AMP) — se o preâmbulo anuncia a abertura (e não
-  um resultado/convocação), um cargo de TI em qualquer ponto do edital conta, já que o quadro
-  de vagas costuma vir milhares de caracteres depois.
-
-Os testes em `tests/` mostram exemplos reais do que entra e do que fica de fora.
-
-## Deploy (Vercel)
-
-1. Crie um banco Postgres grátis (Neon ou Supabase) e copie a connection string.
+1. Crie um banco Postgres (Supabase ou Neon) e copie a connection string — no Supabase, a do pooler (porta 6543).
 2. Importe o repositório na Vercel e defina `DATABASE_URL` e `CRON_SECRET`.
-3. O `vercel.json` já agenda um cron por fonte (AMP, Querido Diário, PNCP-PR e PNCP-SP, a cada 15 min a partir das 06h de Brasília).
-   Ao adicionar uma fonte, inclua um cron para ela.
-4. Teste manualmente: `curl -H "Authorization: Bearer $CRON_SECRET" "https://<app>/api/cron/coletar?fonte=amp"`.
+3. Os crons já estão em [`vercel.json`](vercel.json), um por fonte.
+4. Popule o histórico uma vez pelo terminal: `npm run coletar -- <início> <fim>`.
 
-## Próximos passos sugeridos
+## Estrutura
 
-- Conferir a coleta real e calibrar termos/consultas (falsos positivos).
-- Juntar o mesmo edital achado por fontes diferentes (hoje aparece uma vez por fonte).
-- Fonte do Diário Oficial do Estado.
-- Extrair número de vagas, salário e data de inscrição do texto.
-- Alertas por e-mail para buscas salvas.
+```
+src/
+├── app/                 páginas, rota do cron, SEO (robots, sitemap, Open Graph)
+└── lib/
+    ├── fontes/          uma implementação por fonte (interface `Fonte`)
+    ├── db/              schema Drizzle + conexão (Postgres ou PGlite)
+    ├── ti.ts            classificador de áreas e de editais
+    ├── previsao.ts      detecção de concursos previstos
+    ├── coleta.ts        orquestração, prazos e log
+    └── busca.ts         consultas da página
+scripts/                 coleta, diagnóstico e dados de demonstração
+tests/                   casos reais do que entra e do que fica de fora
+```
+
+Para adicionar uma fonte, implemente a interface `Fonte` em `src/lib/fontes/<nome>.ts`, registre-a em `src/lib/fontes/index.ts` e inclua um cron no `vercel.json`. Para adicionar uma área, inclua-a em `AREAS`, em `src/lib/ti.ts` — o filtro aparece sozinho na página.
+
+## Próximos passos
+
+- [ ] Extrair prazo de inscrição e marcar editais encerrados
+- [ ] Extrair número de vagas e salário
+- [ ] Unificar o mesmo edital encontrado por fontes diferentes
+- [ ] Diários oficiais estaduais (DIOE-PR, DOE-SP) e sites das bancas
+- [ ] Alertas por e-mail para buscas salvas
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
+
+## Aviso
+
+Este projeto não é oficial e não tem vínculo com os órgãos citados. Os dados vêm de fontes públicas e podem conter erros de classificação: **confira sempre o edital original** antes de se inscrever.
+
+---
+
+Desenvolvido por **LJAS** · [github.com/lucasjseixas](https://github.com/lucasjseixas)
