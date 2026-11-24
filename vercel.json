@@ -4,6 +4,9 @@
     { "path": "/api/cron/coletar?fonte=amp", "schedule": "0 9 * * *" },
     { "path": "/api/cron/coletar?fonte=querido-diario", "schedule": "15 9 * * *" },
     { "path": "/api/cron/coletar?fonte=pncp-pr", "schedule": "30 9 * * *" },
-    { "path": "/api/cron/coletar?fonte=pncp-sp", "schedule": "45 9 * * *" }
+    { "path": "/api/cron/coletar?fonte=pncp-sp", "schedule": "45 9 * * *" },
+    { "path": "/api/cron/coletar?fonte=dou", "schedule": "0 10 * * *" },
+    { "path": "/api/cron/coletar?fonte=doe-pr", "schedule": "15 10 * * *" },
+    { "path": "/api/cron/coletar?fonte=doe-sp", "schedule": "30 10 * * *" }
   ]
 }
