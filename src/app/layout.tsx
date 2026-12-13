@@ -65,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <footer className="mx-auto flex w-full max-w-5xl flex-col gap-3 border-t border-base-300 px-4 py-10 text-xs text-base-content/60 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl">
-            Dados dos diários oficiais municipais (AMP, Querido Diário) e do PNCP. Este site não é oficial:{" "}
+            Dados dos diários oficiais municipais (AMP, Querido Diário), estaduais (PR e SP), da União e do PNCP. Este site não é oficial:{" "}
             <strong>confira sempre o edital original</strong> antes de se inscrever.
           </p>
           <a

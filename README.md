@@ -109,7 +109,7 @@ Crie um `.env.local` (já ignorado pelo git):
 | `DATABASE_URL` | Em produção | Connection string do Postgres. Sem ela, usa PGlite local |
 | `CRON_SECRET` | Em produção | Protege `/api/cron/coletar`; a Vercel envia como `Bearer` |
 | `ALERTA_WEBHOOK_URL` | Não | Webhook do Discord ou Slack para avisar falhas na coleta |
-| `NEXT_PUBLIC_SITE_URL` | Não | Domínio próprio; na Vercel, usa o domínio de produção |
+| `SITE_URL` | Não | Domínio próprio; na Vercel, usa o domínio de produção |
 | `QUERIDO_DIARIO_UFS` | Não | Estados filtrados no Querido Diário (padrão `PR,SP`) |
 
 ## Deploy
