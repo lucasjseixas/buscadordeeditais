@@ -1,4 +1,4 @@
-import { NOMES_UF, type Uf } from "@/lib/uf";
+import { NOMES_UF, PREPOSICAO_UF, type Uf } from "@/lib/uf";
 
 /**
  * Bandeirinhas dos estados, simplificadas para ~20 px (símbolos oficiais, de
@@ -37,6 +37,39 @@ function SaoPaulo() {
   );
 }
 
+function EspiritoSanto() {
+  return (
+    <>
+      {/* Três faixas horizontais: azul, branca e rosa (o lema "Trabalha e Confia" não cabe em 20 px). */}
+      <rect width="30" height="20" fill="#fff" />
+      <rect width="30" height="6.7" fill="#3b6dc4" />
+      <rect y="13.3" width="30" height="6.7" fill="#e8799c" />
+    </>
+  );
+}
+
+function MatoGrossoDoSul() {
+  return (
+    <>
+      {/* Branco em cima, verde embaixo, faixa azul na diagonal e estrela amarela. */}
+      <rect width="30" height="20" fill="#00a650" />
+      <polygon points="0,0 30,0 0,20" fill="#fff" />
+      <polygon points="0,20 0,13 21,0 30,0" fill="#0054a6" />
+      <polygon
+        points="6,3.2 6.8,5.4 9.1,5.4 7.3,6.8 8,9 6,7.6 4,9 4.7,6.8 2.9,5.4 5.2,5.4"
+        fill="#ffd700"
+      />
+    </>
+  );
+}
+
+const BANDEIRAS: Record<Uf, () => React.JSX.Element> = {
+  PR: Parana,
+  SP: SaoPaulo,
+  ES: EspiritoSanto,
+  MS: MatoGrossoDoSul,
+};
+
 export function BandeiraUf({ uf }: { uf: Uf }) {
   const nome = NOMES_UF[uf];
   return (
@@ -44,10 +77,10 @@ export function BandeiraUf({ uf }: { uf: Uf }) {
       <svg
         viewBox="0 0 30 20"
         role="img"
-        aria-label={`Bandeira ${uf === "PR" ? "do" : "de"} ${nome}`}
+        aria-label={`Bandeira ${PREPOSICAO_UF[uf]} ${nome}`}
         className="h-4 w-6 rounded-[3px] shadow-[0_0_0_1px_rgb(0_0_0/0.15)]"
       >
-        {uf === "PR" ? <Parana /> : <SaoPaulo />}
+        {BANDEIRAS[uf]()}
       </svg>
     </span>
   );

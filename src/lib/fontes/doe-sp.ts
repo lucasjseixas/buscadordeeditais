@@ -2,7 +2,7 @@ import * as cheerio from "cheerio";
 import { classificarMateria, tituloEtapaPosterior, tituloOportunidade } from "@/lib/ti";
 import { classificarPrevisao, tituloPrevisao } from "@/lib/previsao";
 import { prazoEsgotado, type Fonte, type OportunidadeColetada } from "./tipos";
-import { descreverErro, esperar } from "./util";
+import { descreverErro, esperar, nomeMunicipio } from "./util";
 import { comTitulo } from "./amp";
 
 /**
@@ -85,6 +85,42 @@ export function orgaoDaHierarquia(h: string | undefined): string | null {
   return h?.split(">").map((s) => s.trim())[2] || null;
 }
 
+/**
+ * Cabeçalho de cada ato nas compilações do Centro Paula Souza:
+ * "ETEC RUBENS DE FARIA E SOUZA - SOROCABA PROCESSO SELETIVO SIMPLIFICADO PARA…".
+ */
+const RE_CABECALHO_ESCOLA =
+  /(ESCOLA TÉCNICA ESTADUAL|FACULDADE DE TECNOLOGIA|ETEC|FATEC)\b[^\n]{2,120}?\s[–-]\s+([A-ZÀ-Úa-zà-ú'. ]{2,40}?)\s+(?=PROCESSO SELETIVO|CONCURSO PÚBLICO)/g;
+
+export interface AtoSp {
+  texto: string;
+  /** Escola (Etec/Fatec) do cabeçalho, quando o ato vem de uma compilação. */
+  escola: string | null;
+  municipio: string | null;
+}
+
+/**
+ * O Centro Paula Souza publica no DOE-SP "Editais Diversos"/"Concurso Nº xx.01"
+ * que juntam dezenas (às vezes centenas) de atos de escolas diferentes:
+ * designação de banca, recursos, resultados e algumas aberturas (dez/2026, até
+ * 2 MB de texto). Classificar o pacote inteiro como um ato só deixava passar
+ * qualquer resultado que viesse junto de uma abertura. Aqui cada ato vira um
+ * pedaço próprio; um texto sem cabeçalhos repetidos volta inteiro.
+ */
+export function separarAtos(texto: string): AtoSp[] {
+  const cabecalhos = [...texto.matchAll(RE_CABECALHO_ESCOLA)];
+  if (cabecalhos.length < 2) return [{ texto, escola: null, municipio: null }];
+  return cabecalhos.map((m, i) => {
+    const fim = i + 1 < cabecalhos.length ? cabecalhos[i + 1].index! : texto.length;
+    const cidade = m[2].trim();
+    return {
+      texto: texto.slice(m.index!, fim).trim(),
+      escola: m[0].slice(0, m[0].lastIndexOf(cidade)).replace(/\s[–-]\s*$/, "").trim(),
+      municipio: nomeMunicipio(cidade),
+    };
+  });
+}
+
 async function buscarJson<T>(url: string, doFetch: typeof fetch, comPausa: boolean): Promise<T> {
   let ultimoErro: unknown;
   for (let tentativa = 1; tentativa <= 3; tentativa++) {
@@ -154,28 +190,33 @@ export const doeSp: Fonte = {
         await esperar(pausa);
       }
       const completo = comTitulo(c.title, textoDoConteudo(pub.content ?? ""));
-      const orgao = pub.secondLevelSectionName?.trim() || orgaoDaHierarquia(c.hierarchy);
-      const local = orgao ? `— ${orgao}` : "";
+      const orgaoAto = pub.secondLevelSectionName?.trim() || orgaoDaHierarquia(c.hierarchy);
       const data = (pub.date ?? c.date).slice(0, 10);
-      const base = {
-        fonte: "doe-sp",
-        idExterno: c.id,
-        orgao,
-        municipio: null,
-        uf: "SP" as const,
-        codigoIbge: null,
-        dataPublicacao: /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : periodo.ate,
-        url: `${SITE_URL}/${c.slug}`,
-      };
-      const r = classificarMateria(completo);
-      if (r) {
-        resultado.push({ ...base, titulo: tituloOportunidade(r.tipo, r.termosTi, local), tipo: r.tipo, trecho: r.trecho, termosTi: r.termosTi });
-        continue;
-      }
-      const p = classificarPrevisao(completo);
-      if (p) {
-        resultado.push({ ...base, titulo: tituloPrevisao(p.tipo, local), tipo: p.tipo, trecho: p.trecho, termosTi: [], sinal: p.sinal });
-      }
+      const atos = separarAtos(completo);
+      atos.forEach((ato, i) => {
+        const orgao = ato.escola ?? orgaoAto;
+        const local = ato.municipio ? `em ${ato.municipio}` : orgao ? `— ${orgao}` : "";
+        const base = {
+          fonte: "doe-sp",
+          // Ato único mantém o id da publicação (compatível com o que já foi salvo).
+          idExterno: atos.length === 1 ? c.id : `${c.id}#${i + 1}`,
+          orgao,
+          municipio: ato.municipio,
+          uf: "SP" as const,
+          codigoIbge: null,
+          dataPublicacao: /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : periodo.ate,
+          url: `${SITE_URL}/${c.slug}`,
+        };
+        const r = classificarMateria(ato.texto);
+        if (r) {
+          resultado.push({ ...base, titulo: tituloOportunidade(r.tipo, r.termosTi, local), tipo: r.tipo, trecho: r.trecho, termosTi: r.termosTi });
+          return;
+        }
+        const p = classificarPrevisao(ato.texto);
+        if (p) {
+          resultado.push({ ...base, titulo: tituloPrevisao(p.tipo, local), tipo: p.tipo, trecho: p.trecho, termosTi: [], sinal: p.sinal });
+        }
+      });
     }
     if (falhas > 0) avisos.push(`${falhas} ato(s) não puderam ser baixados`);
     return { itens: resultado, avisos, interrompida };

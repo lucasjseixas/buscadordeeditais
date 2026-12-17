@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "coletar": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/coletar.ts",
+    "reclassificar": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/reclassificar.ts",
     "seed:demo": "tsx --tsconfig tsconfig.json scripts/seed-demo.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",

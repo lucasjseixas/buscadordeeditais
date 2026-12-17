@@ -110,7 +110,8 @@ Crie um `.env.local` (já ignorado pelo git):
 | `CRON_SECRET` | Em produção | Protege `/api/cron/coletar`; a Vercel envia como `Bearer` |
 | `ALERTA_WEBHOOK_URL` | Não | Webhook do Discord ou Slack para avisar falhas na coleta |
 | `SITE_URL` | Não | Domínio próprio; na Vercel, usa o domínio de produção |
-| `QUERIDO_DIARIO_UFS` | Não | Estados filtrados no Querido Diário (padrão `PR,SP`) |
+| `INLABS_EMAIL` / `INLABS_SENHA` | Para o DOU | Login do INLABS (cadastro gratuito em inlabs.in.gov.br) |
+| `QUERIDO_DIARIO_UFS` | Não | Estados filtrados no Querido Diário (padrão `PR,SP,ES,MS`) |
 
 ## Deploy
 

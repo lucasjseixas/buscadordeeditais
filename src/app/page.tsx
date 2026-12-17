@@ -23,7 +23,7 @@ export default function Pagina({ searchParams }: PageProps<"/">) {
           Concursos de TI e meio ambiente, <span className="marca-texto">antes</span> de todo mundo.
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-base-content/75">
-          Editais abertos e concursos previstos no Paraná e em São Paulo — tecnologia da informação, biologia,
+          Editais abertos e concursos previstos no Paraná, São Paulo, Espírito Santo e Mato Grosso do Sul — tecnologia da informação, biologia,
           engenharia ambiental e meio ambiente — lidos todo dia nos diários oficiais.
         </p>
       </section>
@@ -52,7 +52,7 @@ async function FaixaNumeros() {
   const numeros = [
     { valor: r.abertos, rotulo: r.abertos === 1 ? "edital aberto" : "editais abertos", nota: "com vaga de TI ou meio ambiente" },
     { valor: r.previstos, rotulo: r.previstos === 1 ? "concurso previsto" : "concursos previstos", nota: "banca, comissão ou autorização" },
-    { valor: r.municipios, rotulo: r.municipios === 1 ? "município" : "municípios", nota: "no Paraná e em São Paulo" },
+    { valor: r.municipios, rotulo: r.municipios === 1 ? "município" : "municípios", nota: "nos estados cobertos" },
     { valor: quando, rotulo: "última atualização", nota: "horário de Brasília, todo dia" },
   ];
   return (
@@ -76,7 +76,7 @@ async function FaixaNumeros() {
 async function Busca({ searchParams }: { searchParams: Promise<ParamsUrl> }) {
   await connection();
   const filtros = lerFiltros(await searchParams);
-  const [resultado, municipios] = await Promise.all([buscarOportunidades(filtros), listarMunicipios()]);
+  const [resultado, municipios] = await Promise.all([buscarOportunidades(filtros), listarMunicipios({ previstos: filtros.previstos, uf: filtros.uf })]);
 
   const linkPagina = (p: number) => urlPagina(filtros, p);
   const filtrando = Boolean(filtros.q || filtros.area || filtros.uf || filtros.municipio || filtros.tipo || filtros.dias);
@@ -160,7 +160,7 @@ async function Busca({ searchParams }: { searchParams: Promise<ParamsUrl> }) {
             </select>
           )}
           <select name="uf" aria-label="Estado" defaultValue={filtros.uf ?? ""} className="select w-full border-base-300">
-            <option value="">PR e SP</option>
+            <option value="">Todos os estados</option>
             {UFS.map((u) => (
               <option key={u} value={u}>
                 {NOMES_UF[u]}

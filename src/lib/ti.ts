@@ -334,6 +334,13 @@ const ETAPA_POSTERIOR = [
   "exoneracao",
   "prorrogacao do prazo de validade",
   "extrato",
+  // Listas de candidatos que citam o "edital de abertura" (casos Mogi Guaçu e Santos/QD, dez/2026)
+  "indeferido",
+  "indeferidos",
+  "indeferida",
+  "indeferidas",
+  "habilitados",
+  "classificacao previa",
 ];
 /** Indicam edital com inscrições abertas. */
 const ABERTURA = [
@@ -524,6 +531,42 @@ const ETAPA_POSTERIOR_MATERIA = [
   "prorroga o prazo de validade",
   "prorrogacao da validade",
   "validade do concurso",
+  // Atos de andamento comuns no DOE-SP (Centro Paula Souza, ARSESP, MP-SP — dez/2026)
+  "designa",
+  "designados",
+  "banca examinadora",
+  "comissao especifica",
+  "defere",
+  "indefere",
+  "deferimento",
+  "indeferimento",
+  "classificacao previa",
+  "listas provisorias",
+  "lista provisoria",
+  "habilitados",
+  "habilitadas",
+  "afericao",
+];
+
+/**
+ * Seleção para CURSO, não para vaga de trabalho: pós-graduação, especialização,
+ * residência (casos USP/EACH, Butantan e Adolfo Lutz no DOE-SP, dez/2026).
+ * Só vale no preâmbulo: editais de professor citam "título de doutor".
+ */
+const SELECAO_CURSO = [
+  "curso de especializacao",
+  "cursos de especializacao",
+  "pos-graduacao",
+  "pos graduacao",
+  "curso de doutorado",
+  "curso de mestrado",
+  "programa de residencia",
+  "residencia medica",
+  "residencia multiprofissional",
+  "aluno especial",
+  "alunos especiais",
+  "ingressantes",
+  "vestibular",
 ];
 
 /**
@@ -532,7 +575,7 @@ const ETAPA_POSTERIOR_MATERIA = [
  */
 function etapaPosteriorNoPreambulo(t: string): boolean {
   const preambulo = t.slice(0, CABECALHO_ETAPA).replace(/recursos\s+humanos/g, "");
-  return posicoes(preambulo, ETAPA_POSTERIOR_MATERIA).length > 0;
+  return posicoes(preambulo, ETAPA_POSTERIOR_MATERIA).length > 0 || posicoes(preambulo, SELECAO_CURSO).length > 0;
 }
 
 /** O ato é uma lei (plano de cargos, estatuto…), não um edital. */

@@ -27,7 +27,7 @@ const BASE_URL = process.env.QUERIDO_DIARIO_URL ?? "https://api.queridodiario.or
  * a busca é nacional e o filtro é feito aqui (em 3 dias, cada consulta traz
  * poucas dezenas de diários; ~60% são de PR+SP).
  */
-const UFS_COLETA: readonly Uf[] = (process.env.QUERIDO_DIARIO_UFS ?? "PR,SP")
+const UFS_COLETA: readonly Uf[] = (process.env.QUERIDO_DIARIO_UFS ?? "PR,SP,ES,MS")
   .split(",")
   .map((s) => s.trim().toUpperCase())
   .filter(ehUf);

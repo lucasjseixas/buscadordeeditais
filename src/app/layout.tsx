@@ -57,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               editais<span className="text-primary">.</span>
             </Link>
             <div className="flex items-center gap-1">
-              <span className="hidden text-sm font-bold text-base-content/70 sm:inline">Paraná · São Paulo</span>
+              <span className="hidden text-sm font-bold text-base-content/70 sm:inline">PR · SP · ES · MS</span>
               <BotaoTema />
             </div>
           </div>
@@ -65,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <footer className="mx-auto flex w-full max-w-5xl flex-col gap-3 border-t border-base-300 px-4 py-10 text-xs text-base-content/60 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl">
-            Dados dos diários oficiais municipais (AMP, Querido Diário), estaduais (PR e SP), da União e do PNCP. Este site não é oficial:{" "}
+            Dados dos diários oficiais municipais (AMP, Querido Diário), estaduais (PR, SP e ES) e do PNCP. Este site não é oficial:{" "}
             <strong>confira sempre o edital original</strong> antes de se inscrever.
           </p>
           <a

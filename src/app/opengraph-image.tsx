@@ -30,7 +30,7 @@ export default function Imagem() {
             Concursos de TI e meio ambiente
           </div>
           <div style={{ display: "flex", marginTop: 24, fontSize: 34, opacity: 0.75 }}>
-            Editais abertos e concursos previstos no Paraná e em São Paulo, lidos todo dia nos diários oficiais.
+            Editais abertos e concursos previstos no PR, SP, ES e MS, lidos todo dia nos diários oficiais.
           </div>
         </div>
         <div style={{ display: "flex", gap: 16, fontSize: 26, fontWeight: 700 }}>

@@ -65,8 +65,11 @@ UPDATE oportunidades SET uf = 'SP' WHERE uf IS NULL AND codigo_ibge LIKE '35%';
 -- Coluna sinal (nov/2026): concursos previstos.
 ALTER TABLE oportunidades ADD COLUMN IF NOT EXISTS sinal text;
 CREATE INDEX IF NOT EXISTS oportunidades_data ON oportunidades (data_publicacao DESC);
-CREATE INDEX IF NOT EXISTS oportunidades_busca ON oportunidades
-  USING gin (to_tsvector('portuguese', titulo || ' ' || coalesce(municipio, '') || ' ' || trecho));
+-- Busca por texto (dez/2026): passou a incluir o órgão ("Fatec", "Unesp"…). A expressão
+-- tem de ser idêntica à de DOCUMENTO em src/lib/busca.ts para o índice ser usado.
+DROP INDEX IF EXISTS oportunidades_busca;
+CREATE INDEX IF NOT EXISTS oportunidades_busca_v2 ON oportunidades
+  USING gin (to_tsvector('portuguese', titulo || ' ' || coalesce(orgao, '') || ' ' || coalesce(municipio, '') || ' ' || trecho));
 
 CREATE TABLE IF NOT EXISTS coletas (
   id serial PRIMARY KEY,

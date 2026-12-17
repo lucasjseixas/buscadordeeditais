@@ -9,7 +9,8 @@ export type { FiltrosBusca } from "@/lib/filtros";
 
 export const POR_PAGINA = 20;
 
-const DOCUMENTO = sql`to_tsvector('portuguese', ${oportunidades.titulo} || ' ' || coalesce(${oportunidades.municipio}, '') || ' ' || ${oportunidades.trecho})`;
+/** Mesma expressão do índice oportunidades_busca_v2 (schema.ts): título, órgão, município e trecho. */
+const DOCUMENTO = sql`to_tsvector('portuguese', ${oportunidades.titulo} || ' ' || coalesce(${oportunidades.orgao}, '') || ' ' || coalesce(${oportunidades.municipio}, '') || ' ' || ${oportunidades.trecho})`;
 
 export async function buscarOportunidades(filtros: FiltrosBusca) {
   const db = await obterDb();
@@ -43,12 +44,22 @@ export async function buscarOportunidades(filtros: FiltrosBusca) {
   return { itens, total, pagina, totalPaginas };
 }
 
-export async function listarMunicipios(): Promise<string[]> {
+/**
+ * Municípios com ao menos um item na aba atual (e no estado escolhido, se houver):
+ * sem isso a lista oferecia cidades que só têm "previstos" na aba de abertos, e
+ * escolher uma delas dava lista vazia.
+ */
+export async function listarMunicipios(filtros: Pick<FiltrosBusca, "previstos" | "uf"> = {}): Promise<string[]> {
   const db = await obterDb();
+  const condicoes: SQL[] = [
+    isNotNull(oportunidades.municipio),
+    filtros.previstos ? isNotNull(oportunidades.sinal) : isNull(oportunidades.sinal),
+  ];
+  if (filtros.uf) condicoes.push(eq(oportunidades.uf, filtros.uf));
   const linhas = await db
     .selectDistinct({ municipio: oportunidades.municipio })
     .from(oportunidades)
-    .where(sql`${oportunidades.municipio} is not null`)
+    .where(and(...condicoes))
     .orderBy(oportunidades.municipio);
   return linhas.map((l) => l.municipio!).filter(Boolean);
 }

@@ -10,6 +10,6 @@ export const URL_SITE = new URL(
 );
 
 export const NOME_SITE = "editais.";
-export const TITULO_SITE = "Editais de Concursos de TI e Meio Ambiente — PR e SP";
+export const TITULO_SITE = "Editais de Concursos de TI e Meio Ambiente — PR, SP, ES e MS";
 export const DESCRICAO_SITE =
-  "Editais de concursos públicos e processos seletivos com vagas de TI, biologia e meio ambiente no Paraná e em São Paulo, atualizados diariamente.";
+  "Editais de concursos públicos e processos seletivos com vagas de TI, biologia e meio ambiente no Paraná, São Paulo, Espírito Santo e Mato Grosso do Sul, atualizados diariamente.";

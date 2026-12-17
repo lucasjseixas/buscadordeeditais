@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { converterPagina, doePr, montarUrlBusca as urlPr, orgaoDoTexto, periodoComAtraso } from "@/lib/fontes/doe-pr";
-import { doeSp, montarUrlBusca as urlSp, orgaoDaHierarquia, textoDoConteudo } from "@/lib/fontes/doe-sp";
+import { converterPagina, doeEs, doePr, montarUrlBusca as urlPr, municipioDoTexto, orgaoDoTexto, periodoComAtraso } from "@/lib/fontes/doe-pr";
+import { classificarMateria } from "@/lib/ti";
+import { doeSp, montarUrlBusca as urlSp, orgaoDaHierarquia, separarAtos, textoDoConteudo } from "@/lib/fontes/doe-sp";
 
 const ABERTURA =
   "EDITAL Nº 12/2026. A Universidade Estadual de Londrina torna pública a abertura das inscrições para o " +
@@ -92,5 +93,79 @@ describe("DOE-SP", () => {
       url: "https://doe.sp.gov.br/executivo/usp/edital-a",
       dataPublicacao: "2026-11-23",
     });
+  });
+});
+
+describe("DOE-SP: compilações do Centro Paula Souza", () => {
+  const cab = (escola: string, cidade: string) =>
+    `GOVERNO DO ESTADO DE SÃO PAULO SECRETARIA DE CIÊNCIA, TECNOLOGIA E INOVAÇÃO CENTRO ESTADUAL DE EDUCAÇÃO TECNOLÓGICA PAULA SOUZA ${escola} – ${cidade} PROCESSO SELETIVO SIMPLIFICADO PARA PROFESSOR DE ENSINO SUPERIOR EDITAL Nº 020/04/2026 – PROCESSO Nº 136.00155320/2026–26 `;
+  const compilacao =
+    "EDITAL DIVERSOS Nº 05.01, DE 25 DE NOVEMBRO DE 2026. * " +
+    cab("FACULDADE DE TECNOLOGIA DE JAHU", "JAÚ") +
+    "EDITAL DE ABERTURA DE INSCRIÇÕES O Coordenador torna pública a abertura de inscrições do Processo Seletivo Simplificado " +
+    "para o componente curricular Banco de Dados, do curso de Tecnologia em Sistemas para Internet, conforme segue. * " +
+    cab("ESCOLA TÉCNICA ESTADUAL DE ITANHAÉM", "ITANHAÉM") +
+    "PORTARIA DO SUPERINTENDENTE O Superintendente, com fundamento no Capítulo XI.2 do Edital de Abertura de Inscrições, DESIGNA para compor a " +
+    "Comissão do Processo Seletivo para o componente Programação de Computadores os seguintes membros: 1. FULANO.";
+
+  it("separa os atos e tira escola e cidade do cabeçalho", () => {
+    const atos = separarAtos(compilacao);
+    expect(atos).toHaveLength(2);
+    expect(atos[0]).toMatchObject({ escola: "FACULDADE DE TECNOLOGIA DE JAHU", municipio: "Jaú" });
+    expect(atos[1].municipio).toBe("Itanhaém");
+    expect(separarAtos(ABERTURA)).toEqual([{ texto: ABERTURA, escola: null, municipio: null }]);
+  });
+
+  it("aprova só a abertura, não a designação de banca que vem junto", () => {
+    const [abertura, portaria] = separarAtos(compilacao);
+    expect(classificarMateria(abertura.texto)).not.toBeNull();
+    expect(classificarMateria(portaria.texto)).toBeNull();
+  });
+});
+
+describe("classificador: não é vaga", () => {
+  it("barra seleção para curso de especialização ou doutorado", () => {
+    const curso =
+      "EDITAL Nº 12/2026. PROCESSO SELETIVO PARA PREENCHIMENTO DE VAGAS DO CURSO DE ESPECIALIZAÇÃO EM BIOLOGIA – 2027. " +
+      "EDITAL DE ABERTURA DE INSCRIÇÕES. O Instituto torna pública a abertura das inscrições do processo seletivo para biólogo e áreas afins.";
+    expect(classificarMateria(curso)).toBeNull();
+  });
+
+  it("barra edital de classificação prévia que cita o concurso", () => {
+    const t =
+      "CONCURSO PÚBLICO Nº 01/2025 EDITAL DE DIVULGAÇÃO DA CLASSIFICAÇÃO PRÉVIA. A Comissão torna pública a classificação prévia " +
+      "dos candidatos do concurso público para Analista de Sistemas, conforme o Edital de Abertura de Inscrições.";
+    expect(classificarMateria(t)).toBeNull();
+  });
+});
+
+describe("DIO-ES", () => {
+  it("usa a mesma busca do DIOE-PR com outro endereço", () => {
+    expect(urlPr('"concurso público"', { desde: "2026-12-01", ate: "2026-12-17" }, 0, "https://ioes.dio.es.gov.br")).toMatch(
+      /^https:\/\/ioes\.dio\.es\.gov\.br\/busca\/busca\/buscar\/query\/0\/di:2026-12-01\/df:2026-12-17\//,
+    );
+  });
+
+  it("tira o município do caderno municipal", () => {
+    expect(municipioDoTexto("A PREFEITURA MUNICIPAL DE CONCEIÇÃO DA BARRA torna pública")).toBe("Conceição da Barra");
+    expect(municipioDoTexto("O Município de Vila Velha, Estado do Espírito Santo")).toBe("Vila Velha");
+    expect(municipioDoTexto("Secretaria de Estado da Educação")).toBeNull();
+  });
+
+  it("marca uf ES e usa o nome do município no título", async () => {
+    const conteudo =
+      "DIÁRIO OFICIAL DOS MUNICÍPIOS CAPIXABAS. EDITAL Nº 01/2026. A Prefeitura Municipal de Linhares torna pública a abertura " +
+      "das inscrições para o concurso público destinado ao provimento de cargos de Técnico em Informática, conforme segue.";
+    const fakeFetch = (async () =>
+      Response.json({ hits: { total: 1, hits: [{ _id: "11738_65", _source: { conteudo, data: "2026-12-17", pagina: 65, diario_id: 11738 } }] } })) as unknown as typeof fetch;
+    const r = await doeEs.coletar({ desde: "2026-12-15", ate: "2026-12-17" }, { fetch: fakeFetch });
+    expect(r.itens[0]).toMatchObject({
+      fonte: "doe-es",
+      uf: "ES",
+      municipio: "Linhares",
+      orgao: "Prefeitura de Linhares",
+      url: "https://ioes.dio.es.gov.br/portal/edicoes/download/11738/65",
+    });
+    expect(r.itens[0].titulo).toContain("em Linhares");
   });
 });

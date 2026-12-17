@@ -155,4 +155,6 @@ export function criarFontePncp(uf: Uf): Fonte {
 }
 
 export const pncpPr = criarFontePncp("PR");
+export const pncpEs = criarFontePncp("ES");
+export const pncpMs = criarFontePncp("MS");
 export const pncpSp = criarFontePncp("SP");
